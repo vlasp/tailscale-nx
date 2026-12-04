@@ -4,6 +4,18 @@
 [![License](https://img.shields.io/badge/license-GPL--2.0%20%2F%20BSD--3-blue)](#license)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/GjUuBEqRYb)
 
+> [!NOTE]
+> **This is an unofficial fork** of [UnderwaterOverground/tailscale-nx](https://github.com/UnderwaterOverground/tailscale-nx), branch `ldn-system-mitm`.
+> It adds a `ldn` option (`mitm=homebrew,ldn` in `config.ini`) so the
+> [ldn_mitm-lanplay fork](https://github.com/vlasp/ldn_mitm-lanplay/tree/tailscale-bsd-system) can reach a
+> [lan-play](https://github.com/spacemeowx2/switch-lan-play) relay on your tailnet. That lets local-wireless
+> games (Mario Kart 8 Deluxe, Smash Bros. Ultimate, ...) play between consoles in different homes without
+> opening any port to the internet.
+>
+> - Both forks are needed together; see [Local wireless games over the tailnet](docs/SETUP.md#local-wireless-games-over-the-tailnet-ldn_mitm-lanplay).
+> - If tailscale-nx can't take `bsd:u` because ldn_mitm holds it (its Internet mode), homebrew stays LAN-only for that boot, but ldn_mitm still reaches the tailnet through `bsd:s`.
+> - Tested on Atmosphère 1.12.2 / firmware 23.5.0 (Erista, emuMMC). Not affiliated with or supported by upstream.
+
 **Tailscale for the Nintendo Switch.** tailscale-nx runs in the background
 on a Switch with Atmosphère and puts it on your
 [Tailscale](https://tailscale.com) network (your *tailnet*). Homebrew such as
