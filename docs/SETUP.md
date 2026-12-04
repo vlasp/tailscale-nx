@@ -132,6 +132,8 @@ Until either happens, the Switch can't reach the tailnet.
     refused for a moment around sleep and wake.
   - With `mitm=homebrew,sys-ftpd`, stopping restarts sys-ftpd, which drops
     any FTP connection.
+  - With `mitm=...,ldn`, Stop is refused once ldn_mitm has opened its
+    sockets through tailscale-nx (it keeps them until the console restarts).
   - Start works whether or not the boot setting is on, but not while
     `config/tailscale-nx/disabled` exists.
 - **Turn it off completely:** in the **Sysmodules** overlay
@@ -201,7 +203,7 @@ All settings are optional. They take effect after a restart.
 | `taildrop` | `on` | `off` stops receiving files with [Taildrop](#taildrop) |
 | `accept_routes` | `on` | `off` ignores your tailnet's [subnet routes](#subnet-routes) |
 | `update_check` | `on` | `off` stops checking GitHub for a newer release at boot (as does the overlay switch) |
-| `mitm` | `homebrew` | Which programs can reach the tailnet: `homebrew`, `off`, or `homebrew,sys-ftpd` (see below) |
+| `mitm` | `homebrew` | Which programs can reach the tailnet: `homebrew` or `off`, plus `sys-ftpd` and/or `ldn`, comma separated (e.g. `homebrew,ldn`; see below) |
 | `mitm_titles` | none | Title IDs of home-screen forwarders that aren't found automatically, up to 16 (see below) |
 | `mitm_tls` | `on` | `off` stops passing homebrew's secure (HTTPS) connections through tailscale-nx. HTTPS to tailnet devices then fails, but everything else keeps working. Try it if an app's HTTPS stops working with tailscale-nx on. |
 | `overlay_budget_kb` | `320` | Memory for tailnet sockets, shared by all apps (128–384). Raise it only if apps report "no buffer space". |
@@ -233,7 +235,7 @@ this off.
 
 With `mitm=homebrew,sys-ftpd`, the sys-ftpd sysmodule is also reachable on
 the Switch's tailnet address or name, e.g. `ftp://nintendo-switch:5000`.
-This costs about 70 KB more memory, and tailscale-nx restarts sys-ftpd once
+This costs about 160 KB of the heap (the bsd:s server, shared with `ldn`), and tailscale-nx restarts sys-ftpd once
 at boot to take it over. FTP on the local network keeps working as before.
 
 sys-ftpd itself has two limits, with or without tailscale-nx:
@@ -249,6 +251,34 @@ Serving sys-ftpd also uses extra system sessions, which every sysmodule
 shares. On consoles running many sysmodules, other homebrew (such as
 Moonlight) may be unable to connect while it's on. If that happens, go back
 to `mitm=homebrew`.
+
+### Local wireless games over the tailnet (ldn_mitm-lanplay)
+
+With `mitm=homebrew,ldn`, the ldn_mitm-lanplay sysmodule (program
+`4200000000000010`) can reach a lan-play server that is only on your tailnet
+(a `100.x.y.z` address), so local-wireless games play online through it. It
+needs the ldn_mitm fork that opens its sockets on `bsd:s` only after
+tailscale-nx has hooked it: in `config/ldn_mitm/lanplay.ini`, `[general]`
+`bsd=system` (or `bsd=auto`, the default, when the server's host is a
+`100.64.0.0/10` address).
+
+`pmtu=1200` is no longer required: since 1.4.3, datagrams too big for the
+tailnet's 1280-byte packets are sent as IP fragments. It is harmless and
+still a little better on a lossy link (a datagram that fits one packet can't
+lose a fragment), so it can stay.
+
+- tailscale-nx serves ldn_mitm on `bsd:s` with 5 more threads and room for
+  16 sessions (about 160 KB of its heap, shared with sys-ftpd). It never restarts ldn_mitm.
+- ldn_mitm in `mode=internet` takes `bsd:u` at boot for the games' own
+  sockets. Only one module can hook `bsd:u`, so homebrew (Moonlight) can't
+  reach the tailnet on that boot; the log says
+  `bsd:u is already MITM'd by another module`. Switch ldn_mitm to `lan` or
+  `off` and restart to give `bsd:u` back to tailscale-nx.
+- ldn_mitm waits up to about two minutes after boot for tailscale-nx; if the
+  console isn't online by then it opens its sockets directly and the
+  tailnet server is unreachable until a restart.
+- Stop (overlay) is refused once ldn_mitm's sockets go through
+  tailscale-nx.
 
 ## Memory
 

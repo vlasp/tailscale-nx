@@ -7,7 +7,7 @@
 // Files (SD card):
 //   config/tailscale-nx/config.ini   shared with the app (control_url, auth_key,
 //                                    hostname, ca_cert, log_udp=<ip>:<port>,
-//                                    mitm=homebrew|homebrew,sys-ftpd|off,
+//                                    mitm=homebrew|off[,sys-ftpd][,ldn],
 //                                    mitm_titles=<program IDs>, mitm_tls=on|off,
 //                                    magicdns=on|off,
 //                                    overlay_budget_kb=<128..384>,
@@ -329,7 +329,7 @@ namespace ams {
             char hostname[64] = "nintendo-switch";
             char ca_cert[256] = {};
             char log_udp[64] = {};
-            char mitm[32] = "homebrew";  // "homebrew,sys-ftpd" or "off"
+            char mitm[48] = "homebrew";  // tokens: homebrew|off, sys-ftpd, ldn
             char mitm_titles[384] = {};  // forwarders' program IDs, served like homebrew
             char mitm_tls[8] = "on";     // homebrew's ssl sessions through us (TLS on tunnel connections), or "off"
             char magicdns[8] = "on";      // tailnet names in Atmosphere's hosts file, or "off"
@@ -1199,17 +1199,29 @@ namespace ams {
         });
         if (!StartPowerHandling(*rt)) return;
         g_runtime = rt.get();
-        // mitm=homebrew (default), off, or homebrew,sys-ftpd. Homebrew
-        // includes forwarders (non-01 IDs); mitm_titles adds others.
-        // mitm_tls=off leaves their ssl sessions alone (TLS to tunnel
+        // mitm=homebrew (default) or off, plus sys-ftpd and/or ldn (comma
+        // separated, e.g. homebrew,ldn). Homebrew includes forwarders
+        // (non-01 IDs); mitm_titles adds others. sys-ftpd and ldn are served
+        // on bsd:s even when bsd:u is off or taken by another module.
+        // mitm_tls=off leaves homebrew's ssl sessions alone (TLS to tunnel
         // addresses then fails), as a fallback if it breaks an app's HTTPS.
-        const bool mitm = bsd_mitm::Start(*rt, std::strcmp(cfg.mitm, "off") == 0 ? bsd_mitm::Scope::Off : bsd_mitm::Scope::Homebrew,
-                                          std::strstr(cfg.mitm, "sys-ftpd") != nullptr, cfg.mitm_titles,
-                                          std::strcmp(cfg.mitm_tls, "off") != 0);
+        auto has_token = [&](const char *token) {
+            const size_t n = std::strlen(token);
+            for (const char *p = cfg.mitm; *p;) {
+                p += std::strspn(p, ", \t");
+                const size_t len = std::strcspn(p, ", \t");
+                if (len == n && std::strncmp(p, token, n) == 0) return true;
+                p += len;
+            }
+            return false;
+        };
+        const bool mitm = bsd_mitm::Start(*rt, has_token("off") ? bsd_mitm::Scope::Off : bsd_mitm::Scope::Homebrew, has_token("sys-ftpd"),
+                                          has_token("ldn"), cfg.mitm_titles, std::strcmp(cfg.mitm_tls, "off") != 0);
 
         // Status for the overlay (and the user's pause switch, applied before
         // the engine loop's first round), then its control service.
-        status::Initialize(*rt, (mitm ? TSNX_CTL_FLAG_MITM : 0) | (magicdns ? TSNX_CTL_FLAG_MAGICDNS : 0),
+        status::Initialize(*rt, (mitm ? TSNX_CTL_FLAG_MITM : 0) | (bsd_mitm::SystemActive() ? TSNX_CTL_FLAG_SYSTEM_MITM : 0) |
+                                    (magicdns ? TSNX_CTL_FLAG_MAGICDNS : 0),
                            std::strcmp(cfg.connect_notice, "off") != 0);
         ctl::Start(StopForOverlay);
 

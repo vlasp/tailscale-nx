@@ -736,6 +736,10 @@ namespace {
         };
         if (!g_status_ok) return;
         if (g_status.flags & TSNX_CTL_FLAG_MITM) line("Homebrew apps can reach tailnet addresses.", White);
+        if (g_status.flags & TSNX_CTL_FLAG_SYSTEM_MITM) {
+            line("Sysmodules (sys-ftpd, ldn_mitm) can reach the tailnet.", White);
+            if (!(g_status.flags & TSNX_CTL_FLAG_MITM)) line("Homebrew: no tailnet (bsd:u off or taken by ldn_mitm).", Grey);
+        }
         if (g_status.flags & TSNX_CTL_FLAG_MAGICDNS) line("Tailnet names resolve (e.g. in Moonlight).", White);
         if (g_status.state == TSNX_CTL_PAUSED) line("Paused: tailnet connections fail until resumed.", Grey);
         if (g_status.memory_kb) {

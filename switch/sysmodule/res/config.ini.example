@@ -10,7 +10,12 @@ control_url=https://controlplane.tailscale.com
 hostname=nintendo-switch
 # Which programs' sockets can reach the tailnet: homebrew (default), off, or
 # homebrew,sys-ftpd to also serve sys-ftpd on the console's tailnet address
-# (restarts sys-ftpd once at boot; about 70 KB more memory).
+# (restarts sys-ftpd once at boot; about 160 KB of the heap). Add ldn (e.g.
+# homebrew,ldn) to let ldn_mitm-lanplay reach a lan-play server on the
+# tailnet; it needs the ldn_mitm fork that waits for this (lanplay.ini
+# bsd=system or auto) and shares that bsd:s server. With ldn_mitm in
+# mode=internet, ldn_mitm owns bsd:u, so homebrew can't reach the tailnet
+# until a reboot in another mode; ldn_mitm itself still can.
 # mitm=homebrew
 # Home-screen forwarders are served automatically when their title ID doesn't
 # start with 01 (most don't). List any that do (16 hex digits, up to 16,

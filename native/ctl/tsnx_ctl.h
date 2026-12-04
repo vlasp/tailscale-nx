@@ -47,6 +47,7 @@ enum {
     TSNX_CTL_FLAG_MAGICDNS = 2,  // tailnet names in Atmosphere's hosts file
     TSNX_CTL_FLAG_DIRECT = 4,    // an active peer is reached directly (before version 3: any peer, ever)
     TSNX_CTL_FLAG_OFFLINE = 8,   // the console has no internet connection
+    TSNX_CTL_FLAG_SYSTEM_MITM = 16,  // bsd:s MITM up: sys-ftpd / ldn_mitm reach the tailnet
 };
 
 typedef struct {
